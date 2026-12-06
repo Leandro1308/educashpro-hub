@@ -668,7 +668,6 @@
           ${data?.subscription?.active === true && !account.walletLinked ? `<button id="accountConnectWallet" class="accountSecondary" type="button">💎 ${esc(t("connectWallet"))}</button>` : ""}
           ${!account.telegramLinked ? `<button id="accountLinkTelegram" class="accountSecondary" type="button">✈️ ${esc(t("linkTelegram"))}</button>` : ""}
           <button id="accountEditProfilePhoto" class="accountSecondary" type="button">📷 ${esc(t("profilePhoto"))}</button>
-          <button id="accountDigitalPage" class="accountSecondary" type="button">▣ ${esc(({pt:"Minha Página Digital",en:"My Digital Page",es:"Mi Página Digital",ru:"Моя цифровая страница"})[window.EduCashProLocale?.resolve?.()]||"My Digital Page")}</button>
           <button id="accountOpenPreferences" class="accountSecondary" type="button">🔔 ${esc(t("preferences"))}</button>
           <button id="accountOpenDocuments" class="accountSecondary" type="button">📄 ${esc(t("documents"))}</button>
           <div style="margin-top:14px">
@@ -688,7 +687,6 @@
         close();
         window.EduCashProApp?.renderMembershipProof?.(returnToAccountCenter);
       });
-      body.querySelector("#accountDigitalPage")?.addEventListener("click",()=>{close();window.EduCashProApp?.renderDigitalPage?.(()=>openSettings());});
       body.querySelector("#accountOpenPreferences")?.addEventListener("click", openPreferences);
       body.querySelector("#accountOpenDocuments")?.addEventListener("click", openDocuments);
       body.querySelector("#accountPairApprove")?.addEventListener("click", async () => {
