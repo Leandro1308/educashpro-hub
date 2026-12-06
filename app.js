@@ -2054,7 +2054,7 @@ async function openMarkets(){if(!requireProductAccount())return;stopBookTracking
 function productContext(){
   const profile=state.profile,language=state.language;
   const ctx={root:content,language,profile,session:{token:state.token,profile},open:openUrl,
-    entry:()=>window.EduCashProWebEntry?.open?.(),home:()=>profile?renderHome():renderPublicLanding(),learn:renderLearn,practice:openMarkets,links:()=>renderDigitalPage(renderArea),qr:()=>openQrTool(state.view==="area"?renderArea:renderHome),tracker:()=>openPersonalFinance(state.view==="area"?"area":"home"),area:renderArea,presentation:renderPresentation,subscribe:openSubscription,
+    entry:()=>window.EduCashProWebEntry?.open?.(),home:()=>profile?renderHome():renderPublicLanding(),learn:renderLearn,practice:openMarkets,links:()=>renderDigitalPage(state.view==='area'?renderArea:renderHome),qr:()=>openQrTool(state.view==="area"?renderArea:renderHome),tracker:()=>openPersonalFinance(state.view==="area"?"area":"home"),area:renderArea,presentation:renderPresentation,subscribe:openSubscription,
     finance:()=>renderCourseCategory('financial_education'),business:()=>renderCourseCategory('business'),technical:()=>openCourse('analise_tecnica_completa'),
     subscription:()=>openAccountCenter('openSubscription'),network:()=>openAccountCenter('openNetwork'),settings:()=>openAccountCenter('openSettings')};
   ctx.market=openLiveMarkets;ctx.language=language;ctx.languageAction=()=>window.EduCashProLocale.open();
