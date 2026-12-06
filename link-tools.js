@@ -313,7 +313,7 @@
 
   async function renderPageEditor(options = {}) {
     returnTo = typeof options?.back === "function" ? options.back : null;
-    content().innerHTML = `<button id="linkBack" class="textButton">← ${esc(text("back"))}</button><section class="hero"><span class="eyebrow">${esc(text("free"))}</span><h1>🔗 ${esc(text("pageTitle"))}</h1><p>${esc(text("pageLead"))}</p></section><div class="empty">${esc(text("loading"))}</div>`;
+    content().innerHTML = `<button id="linkBack" class="textButton">← ${esc(text("back"))}</button><section class="hero"><span class="eyebrow">${esc(text("free"))}</span><h1>🔗 ${esc(cardCopy(0))}</h1><p>${esc(text("pageLead"))}</p></section><div class="empty">${esc(text("loading"))}</div>`;
     document.getElementById("linkBack").onclick = backToOrigin;
     try {
       const data = await api("/api/hub/link-page", { token: session?.token });
@@ -321,6 +321,37 @@
     } catch { renderPageForm({}); }
   }
 
+  const DIGITAL_CARD_COPY = {"pt":["Minha Página Digital","Cartão de visita digital","Preencha somente dados que deseja divulgar publicamente.","Profissão","Empresa","Telefone","WhatsApp (com código do país)","E-mail","Telegram (usuário)","WeChat (ID)","LINE (ID)","Endereço comercial","Cor de destaque","Fonte","Logotipo","Imagem de capa","Página pública ativa","Salvar contato","Recurso incluído na assinatura ativa.","Crie também sua página digital com o EduCashPro"],"en":["My Digital Page","Digital business card","Enter only information you want to make public.","Profession","Company","Phone","WhatsApp (country code)","Email","Telegram (username)","WeChat (ID)","LINE (ID)","Business address","Accent color","Font","Logo","Cover image","Public page enabled","Save contact","Included with an active subscription.","Create your digital page with EduCashPro"],"es":["Mi Página Digital","Tarjeta de visita digital","Introduce solo información que quieras hacer pública.","Profesión","Empresa","Teléfono","WhatsApp (código de país)","Correo","Telegram (usuario)","WeChat (ID)","LINE (ID)","Dirección comercial","Color de acento","Fuente","Logotipo","Imagen de portada","Página pública activa","Guardar contacto","Incluido con la suscripción activa.","Crea tu página digital con EduCashPro"],"ru":["Моя цифровая страница","Цифровая визитка","Укажите только данные, которые хотите опубликовать.","Профессия","Компания","Телефон","WhatsApp (код страны)","Эл. почта","Telegram (имя)","WeChat (ID)","LINE (ID)","Рабочий адрес","Цвет","Шрифт","Логотип","Обложка","Публичная страница включена","Сохранить контакт","Доступно с активной подпиской.","Создайте свою цифровую страницу с EduCashPro"]};
+function cardCopy(i){return (DIGITAL_CARD_COPY[language()]||DIGITAL_CARD_COPY.en)[i]}
+function digitalCardForm(page){
+ const c=page.businessCard||{};
+ const keys=["profession","company","phone","whatsapp","email","telegram","wechat","line","address"];
+ return `<section class="digital-card-editor"><h2>${esc(cardCopy(1))}</h2><label><input type="checkbox" id="digitalPageEnabled" ${page.enabled===false?"":"checked"}> ${esc(cardCopy(15))}</label>${active()?`<p>${esc(cardCopy(2))}</p>${keys.map((key,i)=>field(cardCopy(i+3),"digitalCard-"+key,c[key]||"",`maxlength="${key==="email"?254:key==="address"?200:100}"`)).join("")}${imagePicker(cardCopy(13),"card-logo",c.logo)}${imagePicker(cardCopy(14),"card-cover",c.cover)}<label>${esc(cardCopy(11))} <input id="digitalCardAccent" type="color" value="${esc(/^#[0-9a-f]{6}$/i.test(c.accent||"")?c.accent:"#30e6a6")}"></label><label>${esc(cardCopy(12))}<select id="digitalCardFont">${["system","serif","sans-serif"].map(font=>`<option value="${font}" ${font===c.font?"selected":""}>${font}</option>`).join("")}</select></label>`:`<p>${esc(cardCopy(17))}</p>`}</section>`;
+}
+function readDigitalCard(){if(!active())return undefined;const obj={};for(const key of ["profession","company","phone","whatsapp","email","telegram","wechat","line","address"])obj[key]=document.getElementById("digitalCard-"+key)?.value.trim()||"";obj.accent=document.getElementById("digitalCardAccent")?.value;obj.font=document.getElementById("digitalCardFont")?.value;return obj;}
+async function digitalCardImage(kind,max){
+ const picker=document.querySelector(`[data-image-kind="${kind}"]`);
+ if(!picker)return null;
+ const file=picker.querySelector("[data-image-input]")?.selectedFile;
+ if(file)return uploadPageImage(file,max);
+ return picker.dataset.imageUrl?{url:picker.dataset.imageUrl,publicId:picker.dataset.imagePublicId}:null;
+}
+function digitalCardDetails(c){
+ if(!c)return "";
+ const digits=v=>String(v||"").replace(/\D/g,"");
+ const phone=String(c.phone||"").replace(/[^\d+]/g,"");
+ const email=String(c.email||"");
+ const tg=String(c.telegram||"").replace(/^@/,"");
+ const items=[[cardCopy(5),c.phone,phone?`tel:${phone}`:""],[cardCopy(6),c.whatsapp,digits(c.whatsapp)?`https://wa.me/${digits(c.whatsapp)}`:""],[cardCopy(7),email,/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(email)?`mailto:${email}`:""],["Telegram",tg,/^[a-zA-Z0-9_]{5,32}$/.test(tg)?`https://t.me/${tg}`:""],["WeChat",c.wechat,""],["LINE",c.line,""],[cardCopy(10),c.address,""]];
+ return `<div class="digital-card-details" style="font-family:${["serif","sans-serif"].includes(c.font)?c.font:"inherit"};border-top:2px solid ${/^#[0-9a-f]{6}$/i.test(c.accent||"")?c.accent:"#30e6a6"};padding:12px 0">${c.logo?.url&&validUrl(c.logo.url)?`<img src="${esc(c.logo.url)}" alt="" style="max-height:64px;max-width:100%;object-fit:contain">`:""}<p>${esc([c.profession,c.company].filter(Boolean).join(" · "))}</p>${items.filter(x=>x[1]).map(([label,value,href])=>`<p style="overflow-wrap:anywhere">${esc(label)}: ${href?`<a style="color:inherit" href="${esc(href)}">${esc(value)}</a>`:esc(value)}</p>`).join("")}</div>`;
+}
+function digitalVcard(page){
+ const c=page.businessCard||{};
+ const safe=v=>String(v||"").replace(/\\/g,"\\\\").replace(/\r\n|\r|\n/g,"\\n").replace(/;/g,"\\;").replace(/,/g,"\\,");
+ const fields=["BEGIN:VCARD","VERSION:3.0",`FN:${safe(page.name)}`,`N:${safe(page.name)};;;;`,c.company?`ORG:${safe(c.company)}`:"",c.profession?`TITLE:${safe(c.profession)}`:"",c.phone?`TEL;TYPE=WORK,VOICE:${safe(c.phone)}`:"",c.email?`EMAIL;TYPE=INTERNET:${safe(c.email)}`:"",c.address?`ADR;TYPE=WORK:;;${safe(c.address)};;;;`:"",`URL:${safe(publicUrl("page",page.slug))}`,"END:VCARD"];
+ const url=URL.createObjectURL(new Blob([fields.filter(Boolean).join("\r\n")+"\r\n"],{type:"text/vcard;charset=utf-8"}));
+ const a=document.createElement("a");a.href=url;a.download="contact.vcf";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+}
   function renderPageForm(page) {
     ++campaignEpoch;
     const limit = 4;
@@ -328,7 +359,7 @@
     const visibleLinks = storedLinks.slice(0, limit);
     while (visibleLinks.length < limit) visibleLinks.push({ title: "", url: "" });
     const savedUrl = page.slug ? publicUrl("page", page.slug) : "";
-    content().innerHTML = `<button id="linkBack" class="textButton">← ${esc(text("back"))}</button><section class="hero"><span class="eyebrow">${esc(window.EduCashProProduct.copy(language()).publishedLimit)}</span><h1>🔗 ${esc(text("pageTitle"))}</h1><p>${esc(text("pageLead"))}</p></section>${inlineQrMarkup()}<article class="toolCard linkEditor">${imagePicker(text("profilePhoto"), "profile", page.profileImage)}${field(text("name"), "linkName", page.name || session?.profile?.firstName || "", 'maxlength="70"')}${field(text("bio"), "linkBio", page.bio || "", 'maxlength="180"')}${field(text("slug"), "linkSlug", page.slug ? pageSlug(page.slug,page.name) : "", 'maxlength="160" autocomplete="off" spellcheck="false" placeholder="leandro"')}<p class="notice">${esc(lc("pageAddressHint"))}</p><p id="lcAddressPreview" class="publishedUrl"></p>${active()?`<label>${esc(lc("theme"))}<select id="lcTheme">${["midnight","light","forest"].map(x=>`<option value="${x}" ${page.appearance?.theme===x?"selected":""}>${esc(lc(x))}</option>`).join("")}</select></label>`:""}<div id="linkRows" class="linkRows">${visibleLinks.map(linkRow).join("")}</div><button id="addLinkRow" class="secondaryButton linkAdd" type="button">＋ ${esc(text("add"))}</button>${active()?`<label>${esc(lc("featured"))}<select id="lcFeatured"><option value="-1">${esc(lc("none"))}</option>${visibleLinks.map((l,i)=>`<option value="${i}" ${Number(page.appearance?.featured)===i?"selected":""}>${i+1}. ${esc(l.title||text("linkTitle"))}</option>`).join("")}</select></label>`:""}<h3>${esc(lc("preview"))}</h3><div id="lcPreview" class="lcPreview"></div>${responsibility()}<button id="saveLinkPage" class="wideButton" type="button">${esc(text("save"))}</button><div id="publishedLink" class="${savedUrl ? "publishedLink" : "hidden"}">${savedUrl ? publishedMarkup(savedUrl) : ""}</div></article>`;
+    content().innerHTML = `<button id="linkBack" class="textButton">← ${esc(text("back"))}</button><section class="hero"><span class="eyebrow">${esc(window.EduCashProProduct.copy(language()).publishedLimit)}</span><h1>🔗 ${esc(text("pageTitle"))}</h1><p>${esc(text("pageLead"))}</p></section>${inlineQrMarkup()}<article class="toolCard linkEditor">${imagePicker(text("profilePhoto"), "profile", page.profileImage)}${field(text("name"), "linkName", page.name || session?.profile?.firstName || "", 'maxlength="70"')}${field(text("bio"), "linkBio", page.bio || "", 'maxlength="180"')}${digitalCardForm(page)}${field(text("slug"), "linkSlug", page.slug ? pageSlug(page.slug,page.name) : "", 'maxlength="160" autocomplete="off" spellcheck="false" placeholder="leandro"')}<p class="notice">${esc(lc("pageAddressHint"))}</p><p id="lcAddressPreview" class="publishedUrl"></p>${active()?`<label>${esc(lc("theme"))}<select id="lcTheme">${["midnight","light","forest"].map(x=>`<option value="${x}" ${page.appearance?.theme===x?"selected":""}>${esc(lc(x))}</option>`).join("")}</select></label>`:""}<div id="linkRows" class="linkRows">${visibleLinks.map(linkRow).join("")}</div><button id="addLinkRow" class="secondaryButton linkAdd" type="button">＋ ${esc(text("add"))}</button>${active()?`<label>${esc(lc("featured"))}<select id="lcFeatured"><option value="-1">${esc(lc("none"))}</option>${visibleLinks.map((l,i)=>`<option value="${i}" ${Number(page.appearance?.featured)===i?"selected":""}>${i+1}. ${esc(l.title||text("linkTitle"))}</option>`).join("")}</select></label>`:""}<h3>${esc(lc("preview"))}</h3><div id="lcPreview" class="lcPreview"></div>${responsibility()}<button id="saveLinkPage" class="wideButton" type="button">${esc(text("save"))}</button><div id="publishedLink" class="${savedUrl ? "publishedLink" : "hidden"}">${savedUrl ? publishedMarkup(savedUrl) : ""}</div></article>`;
     document.getElementById("linkBack").onclick = backToOrigin;
     bindInlineQr();
     document.getElementById("addLinkRow").onclick = () => { const rows = document.querySelectorAll(".linkRow"); if (rows.length >= limit) return toast(window.EduCashProProduct.copy(language()).publishedLimit); document.getElementById("linkRows").insertAdjacentHTML("beforeend", linkRow({})); bindRowButtons(); document.getElementById("linkRows").dispatchEvent(new Event("input",{bubbles:true})); };
@@ -338,8 +369,8 @@
     addressInput.addEventListener("blur",()=>{addressInput.value=pageSlug(addressInput.value,document.getElementById("linkName").value);addressPreview();});
     document.getElementById("linkName").addEventListener("input",addressPreview);addressPreview();
 
-    const preview=()=>{const theme=document.getElementById("lcTheme")?.value||page.appearance?.theme||"midnight";const host=document.getElementById("lcPreview");if(!host)return;const featured=document.getElementById("lcFeatured");if(featured){const value=featured.value;featured.innerHTML=`<option value="-1">${esc(lc("none"))}</option>${[...document.querySelectorAll("[data-link-title]")].map((field,index)=>`<option value="${index}">${index+1}. ${esc(field.value||text("linkTitle"))}</option>`).join("")}`;featured.value=[...featured.options].some(o=>o.value===value)?value:"-1";}host.className=`lcPreview lcTheme-${theme}`;host.innerHTML=`${document.querySelector('[data-image-kind="profile"] .imagePreview img')?.src?`<div class="publicAvatar"><img src="${esc(document.querySelector('[data-image-kind="profile"] .imagePreview img').src)}" alt=""></div>`:""}<strong>${esc(document.getElementById("linkName").value)}</strong><p>${esc(document.getElementById("linkBio").value)}</p>${[...document.querySelectorAll("[data-link-title]")].map(i=>`<span class="lcPreviewButton">${esc(i.value||text("linkTitle"))}</span>`).join("")}<span class="lcPreviewButton">${esc(window.EduCashProProduct.copy(language()).presentation)}</span>`};
-    document.querySelector(".linkEditor").addEventListener("input",preview); preview();
+    const preview=()=>{const theme=document.getElementById("lcTheme")?.value||page.appearance?.theme||"midnight";const host=document.getElementById("lcPreview");if(!host)return;const featured=document.getElementById("lcFeatured");if(featured){const value=featured.value;featured.innerHTML=`<option value="-1">${esc(lc("none"))}</option>${[...document.querySelectorAll("[data-link-title]")].map((field,index)=>`<option value="${index}">${index+1}. ${esc(field.value||text("linkTitle"))}</option>`).join("")}`;featured.value=[...featured.options].some(o=>o.value===value)?value:"-1";}host.className=`lcPreview lcTheme-${theme}`;host.innerHTML=`${document.querySelector('[data-image-kind="profile"] .imagePreview img')?.src?`<div class="publicAvatar"><img src="${esc(document.querySelector('[data-image-kind="profile"] .imagePreview img').src)}" alt=""></div>`:""}<strong>${esc(document.getElementById("linkName").value)}</strong><p>${esc(document.getElementById("linkBio").value)}</p>${digitalCardDetails(readDigitalCard()||page.businessCard)}${[...document.querySelectorAll("[data-link-title]")].map(i=>`<span class="lcPreviewButton">${esc(i.value||text("linkTitle"))}</span>`).join("")}<span class="lcPreviewButton">${esc(window.EduCashProProduct.copy(language()).presentation)}</span>`};
+    document.querySelector(".linkEditor").addEventListener("input",preview); document.getElementById("lcPreview").addEventListener("click",e=>e.preventDefault()); preview();
     bindRowButtons();
     bindImagePickers();
     if (savedUrl) bindPublishedActions(savedUrl, page.name || session?.profile?.firstName || text("pageTitle"));
@@ -349,7 +380,7 @@
       const edited = rows.map((row) => ({ title: row.querySelector("[data-link-title]").value.trim(), url: row.querySelector("[data-link-url]").value.trim(), row })).filter((link) => link.title || link.url);
       const pageName = document.getElementById("linkName").value.trim();
       if (!pageName) return toast(text("nameRequired"));
-      if (!edited.length) return toast(text("linkRequired"));
+      if (!edited.length && !active() && !page.businessCard) return toast(text("linkRequired"));
       if (edited.some((link) => !link.title || !validUrl(link.url))) return toast(text("invalidUrl"));
       try {
         const saveButton = document.getElementById("saveLinkPage"); saveButton.disabled = true; saveButton.textContent = text("imageUploading");
@@ -366,9 +397,12 @@
           prepared.push({ id:item.row.dataset.linkId || undefined, title: item.title, url: item.url, thumbnail });
         }
         const links = prepared.slice(0,4);
+        const businessCard=readDigitalCard();
+        if(businessCard){businessCard.logo=await digitalCardImage("card-logo",384);businessCard.cover=await digitalCardImage("card-cover",960);}
+        const enabled=document.getElementById("digitalPageEnabled").checked;
         const normalizedSlug = pageSlug(document.getElementById("linkSlug").value, pageName);
         document.getElementById("linkSlug").value = normalizedSlug;
-        const data = await api("/api/hub/link-page/save", { token: session?.token, page: { name: pageName, bio: document.getElementById("linkBio").value.trim(), slug: normalizedSlug, appearance:{theme:document.getElementById("lcTheme")?.value||page.appearance?.theme,featured:Number(document.getElementById("lcFeatured")?.value ?? page.appearance?.featured ?? -1)}, profileImage, links }, acceptedResponsibility: true });
+        const data = await api("/api/hub/link-page/save", { token: session?.token, page: { name: pageName, bio: document.getElementById("linkBio").value.trim(), slug: normalizedSlug, appearance:{theme:document.getElementById("lcTheme")?.value||page.appearance?.theme,featured:Number(document.getElementById("lcFeatured")?.value ?? page.appearance?.featured ?? -1)}, profileImage, links, businessCard, enabled }, acceptedResponsibility: true });
         const slug = data.page?.slug || data.slug; const url = data.publicUrl || publicUrl("page", slug);
         page.slug=slug;page.links=data.page?.links||links;page.name=pageName;page.appearance=data.page?.appearance;
         renderPageForm(data.page||page);
@@ -496,7 +530,8 @@
   function renderPublicPage(page) {
     if (!page) throw new Error("NOT_FOUND");
     const links = Array.isArray(page.links) ? page.links.slice(0,4) : [];
-    content().innerHTML = `<section class="publicLinkShell lcTheme-${esc(["midnight","light","forest"].includes(page.appearance?.theme)?page.appearance.theme:"midnight")}"><div class="publicAvatar">${page.profileImage?.url ? `<img src="${esc(page.profileImage.url)}" alt="${esc(page.name)}">` : esc(String(page.name || "E").slice(0, 1).toUpperCase())}</div><h1>${esc(page.name)}</h1><p>${esc(page.bio || "")}</p><div class="publicButtons">${links.map((link,index) => `<button class="${index===Number(page.appearance?.featured)?"lcFeatured":""}" data-public-url="${esc(link.trackedUrl||link.url)}"><span>${esc(link.title)}</span></button>`).join("")}</div><button id="publicAffiliate" class="publicAffiliate">✨ ${esc(page.affiliateCtaLabel || text("ownerCta"))}</button><small>EduCashPro</small></section>`;
+    content().innerHTML = `<section class="publicLinkShell lcTheme-${esc(["midnight","light","forest"].includes(page.appearance?.theme)?page.appearance.theme:"midnight")}">${page.businessCard?.cover?.url&&validUrl(page.businessCard.cover.url)?`<img src="${esc(page.businessCard.cover.url)}" alt="" style="width:100%;max-height:180px;object-fit:cover;border-radius:14px">`:""}<div class="publicAvatar">${page.profileImage?.url ? `<img src="${esc(page.profileImage.url)}" alt="${esc(page.name)}">` : esc(String(page.name || "E").slice(0, 1).toUpperCase())}</div><h1>${esc(page.name)}</h1><p>${esc(page.bio || "")}</p>${digitalCardDetails(page.businessCard)}${page.businessCard?`<button id="digitalSaveContact" class="wideButton" type="button">${esc(cardCopy(16))}</button>`:""}<div class="publicButtons">${links.map((link,index) => `<button class="${index===Number(page.appearance?.featured)?"lcFeatured":""}" data-public-url="${esc(link.trackedUrl||link.url)}"><span>${esc(link.title)}</span></button>`).join("")}</div><button id="publicAffiliate" class="publicAffiliate">✨ ${esc(cardCopy(18))}</button><small>EduCashPro</small></section>`;
+    document.getElementById("digitalSaveContact")?.addEventListener("click",()=>digitalVcard(page));
     content().querySelectorAll("[data-public-url]").forEach((button) => button.onclick = () => openUrl(button.dataset.publicUrl)); document.getElementById("publicAffiliate").onclick = () => openUrl(page.affiliateUrl || page.officialUrl);
   }
   function renderPublicShort(link) {
