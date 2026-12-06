@@ -1429,6 +1429,7 @@ async function openMarkets(){if(!requireProductAccount())return;stopBookTracking
     } catch(error) {handleError(error);}
   }
 
+  async function renderDigitalPage(backAction = renderArea){if(!requireProductAccount())return;syncExternalSession();const ticket=window.EduCashProNavigation?.stamp?.();try{await window.EduCashProResources.loadLinks();if(window.EduCashProNavigation&&!window.EduCashProNavigation.isCurrent(ticket))return;window.EduCashProLinks.setSession({token:state.token,profile:state.profile});return window.EduCashProLinks.renderPageEditor({back:backAction})}catch(error){handleError(error)}}
   async function renderTools(){if(!requireProductAccount())return;state.view='tools';rememberRoute('tools');updateNav();syncExternalSession();if(!state.profile?.userId&&!state.profile?.tgId)return window.EduCashProWebEntry?.open?.();const ticket=window.EduCashProNavigation?.stamp?.();content.innerHTML=navigationShell('🔗',window.EduCashProProduct.copy(state.language).links);try{await window.EduCashProResources.loadLinks();if(window.EduCashProNavigation&&!window.EduCashProNavigation.isCurrent(ticket))return;window.EduCashProLinks.setSession({token:state.token,profile:state.profile});return window.EduCashProLinks.renderPageEditor({back:renderHome})}catch(error){handleError(error)}}
 
   function calculateProfitMargin() {
@@ -2053,7 +2054,7 @@ async function openMarkets(){if(!requireProductAccount())return;stopBookTracking
 function productContext(){
   const profile=state.profile,language=state.language;
   const ctx={root:content,language,profile,session:{token:state.token,profile},open:openUrl,
-    entry:()=>window.EduCashProWebEntry?.open?.(),home:()=>profile?renderHome():renderPublicLanding(),learn:renderLearn,practice:openMarkets,links:renderTools,qr:()=>openQrTool(state.view==="area"?renderArea:renderHome),tracker:()=>openPersonalFinance(state.view==="area"?"area":"home"),area:renderArea,presentation:renderPresentation,subscribe:openSubscription,
+    entry:()=>window.EduCashProWebEntry?.open?.(),home:()=>profile?renderHome():renderPublicLanding(),learn:renderLearn,practice:openMarkets,links:()=>renderDigitalPage(renderArea),qr:()=>openQrTool(state.view==="area"?renderArea:renderHome),tracker:()=>openPersonalFinance(state.view==="area"?"area":"home"),area:renderArea,presentation:renderPresentation,subscribe:openSubscription,
     finance:()=>renderCourseCategory('financial_education'),business:()=>renderCourseCategory('business'),technical:()=>openCourse('analise_tecnica_completa'),
     subscription:()=>openAccountCenter('openSubscription'),network:()=>openAccountCenter('openNetwork'),settings:()=>openAccountCenter('openSettings')};
   ctx.market=openLiveMarkets;ctx.language=language;ctx.languageAction=()=>window.EduCashProLocale.open();
@@ -2063,7 +2064,7 @@ function productContext(){
   ctx.telegram=()=>{const code=window.EduCashProPlatform?.pendingReferral?.()||'';const u=new URL('https://t.me/EduCashProBot');if(code)u.searchParams.set('start','ref_'+code);openUrl(u.toString())};
   return ctx;
 }
-  window.EduCashProApp = { openPersonalFinance, financeApi, renderNetworkProjection, renderPresentation, renderPublicLanding, scanMembershipQr, renderMembershipProof, renderProfilePhotoEditor, renderHome, renderLearn, renderTools, renderExplore, renderBenefits, renderArea, renderSubmissionForm, openMarkets, openSubscription, setView, setSession, clearSession, openAcademyCategory, rememberRoute, readRememberedRoute, restoreRoute, resumeAuthenticatedExperience, flushRememberedRoute };
+  window.EduCashProApp = {renderDigitalPage, openPersonalFinance, financeApi, renderNetworkProjection, renderPresentation, renderPublicLanding, scanMembershipQr, renderMembershipProof, renderProfilePhotoEditor, renderHome, renderLearn, renderTools, renderExplore, renderBenefits, renderArea, renderSubmissionForm, openMarkets, openSubscription, setView, setSession, clearSession, openAcademyCategory, rememberRoute, readRememberedRoute, restoreRoute, resumeAuthenticatedExperience, flushRememberedRoute };
   window.EduCashProNavigation?.configure?.(restoreRoute);
   window.addEventListener("educashpro:web-hub-ready",()=>{
     tg=window.Telegram?.WebApp||tg;
